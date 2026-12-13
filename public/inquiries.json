@@ -1,0 +1,20 @@
+[
+  {
+    "id": "1797159676409",
+    "name": "oreally",
+    "email": "jaypalsodha111@gmail.com",
+    "company": "helo hello",
+    "details": "sadfasfsaddsfsdafsdfsdf",
+    "createdAt": "2026-12-13T11:01:16.409Z",
+    "status": "new"
+  },
+  {
+    "id": "1797159628016",
+    "name": "Jaypal Sodha",
+    "email": "jaypalsodha999@gmail.com",
+    "company": "nexora",
+    "details": "hi I am testing this",
+    "createdAt": "2026-12-13T11:00:28.016Z",
+    "status": "new"
+  }
+]

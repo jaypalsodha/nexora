@@ -111,17 +111,29 @@ export default function ContactPage() {
                 <p className="text-muted mb-8">Provide your details and we'll connect you with the ideal Nexora solution.</p>
                 <form
                   className="space-y-5"
-                  onSubmit={(e) => {
+                  onSubmit={async (e) => {
                     e.preventDefault();
                     const form = e.target as HTMLFormElement;
                     const name = (form.elements.namedItem("name") as HTMLInputElement)?.value || "";
                     const company = (form.elements.namedItem("company") as HTMLInputElement)?.value || "";
                     const email = (form.elements.namedItem("email") as HTMLInputElement)?.value || "";
                     const details = (form.elements.namedItem("details") as HTMLTextAreaElement)?.value || "";
-                    const subject = encodeURIComponent("Nexora Product Inquiry");
-                    const body = encodeURIComponent(`Name: ${name}\nCompany: ${company}\nEmail: ${email}\nProject details: ${details}`);
-                    window.location.href = `mailto:sales@nexoraindia.org?subject=${subject}&body=${body}`;
-                    showToast("Inquiry sent! We'll get back to you within 24 hours.", "success");
+                    try {
+                      const res = await fetch("/api/enquiry", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ name, company, email, details }),
+                      });
+                      const data = await res.json();
+                      if (data.success) {
+                        showToast("Inquiry sent successfully! Our sales team will get back to you within 24 hours.", "success");
+                        form.reset();
+                      } else {
+                        showToast(data.error || "Failed to submit inquiry. Please try again.", "error");
+                      }
+                    } catch {
+                      showToast("Network error. Please try again later.", "error");
+                    }
                   }}
                 >
                   <div className="grid sm:grid-cols-2 gap-5">

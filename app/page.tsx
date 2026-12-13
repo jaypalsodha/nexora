@@ -1,23 +1,71 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
 import { applications, categories, filterCategories, pillars, products, stats, testimonials, trustPoints } from "../lib/data";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { useToast } from "../components/ToastContext";
+import { getContentClient } from "../lib/content-client";
+import { motion } from "framer-motion";
+import { 
+  Layers, 
+  FlaskConical, 
+  ShieldCheck, 
+  Paintbrush, 
+  Droplets, 
+  Hammer, 
+  ArrowRight, 
+  Ship, 
+  Award, 
+  Wrench, 
+  CheckCircle2, 
+  HeartHandshake,
+  Sparkles,
+  TrendingUp,
+  Target,
+  Zap,
+  Star,
+  Home,
+  Building2,
+  Factory,
+  Boxes
+} from "lucide-react";
+
+const categoryIcons = [Layers, FlaskConical, ShieldCheck, Paintbrush, Droplets, Hammer];
+const trustIcons = [Ship, Zap, HeartHandshake];
+const appIcons = [Home, Building2, Factory, Boxes];
 
 export default function HomePage() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [contact, setContact] = useState({ name: "", company: "", email: "", details: "" });
   const { showToast } = useToast();
+  const [dynamicProducts, setDynamicProducts] = useState(products);
+  const [dynamicTestimonials, setDynamicTestimonials] = useState(testimonials);
+  const [dynamicStats, setDynamicStats] = useState(stats);
+  const [dynamicTrustPoints, setDynamicTrustPoints] = useState(trustPoints);
+  const [dynamicApplications, setDynamicApplications] = useState(applications);
+  const [dynamicPillars, setDynamicPillars] = useState(pillars);
+  const [dynamicCategories, setDynamicCategories] = useState(categories);
+
+  useEffect(() => {
+    getContentClient().then((c) => {
+      if (c?.products) setDynamicProducts(c.products);
+      if (c?.testimonials) setDynamicTestimonials(c.testimonials);
+      if (c?.stats) setDynamicStats(c.stats);
+      if (c?.trustPoints) setDynamicTrustPoints(c.trustPoints);
+      if (c?.applications) setDynamicApplications(c.applications);
+      if (c?.pillars) setDynamicPillars(c.pillars);
+      if (c?.categories) setDynamicCategories(c.categories);
+    });
+  }, []);
 
   const visibleProducts = useMemo(
     () =>
       selectedCategory === "All"
-        ? products
-        : products.filter((product) => product.category === selectedCategory),
-    [selectedCategory]
+        ? dynamicProducts
+        : dynamicProducts.filter((product) => product.category === selectedCategory),
+    [selectedCategory, dynamicProducts]
   );
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -25,14 +73,24 @@ export default function HomePage() {
     setContact((current) => ({ ...current, [name]: value }));
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const subject = encodeURIComponent("Nexora Product Inquiry");
-    const body = encodeURIComponent(
-      `Name: ${contact.name}\nCompany: ${contact.company}\nEmail: ${contact.email}\nProject details: ${contact.details}`
-    );
-    window.location.href = `mailto:sales@nexoraindia.org?subject=${subject}&body=${body}`;
-    showToast("Inquiry sent! We'll get back to you soon.", "success");
+    try {
+      const res = await fetch("/api/enquiry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(contact),
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast("Inquiry sent successfully! Our sales team will get back to you soon.", "success");
+        setContact({ name: "", company: "", email: "", details: "" });
+      } else {
+        showToast(data.error || "Failed to submit inquiry. Please try again.", "error");
+      }
+    } catch {
+      showToast("Network error. Please try again later.", "error");
+    }
   };
 
   return (
@@ -84,7 +142,7 @@ export default function HomePage() {
 
               {/* Stats */}
               <div className="flex flex-wrap gap-6 pt-4">
-                {stats.map((stat) => (
+                {dynamicStats.map((stat) => (
                   <div key={stat.value} className="stat-animate">
                     <div className="text-3xl font-extrabold text-ink tracking-tight">
                       {stat.value}
@@ -151,7 +209,7 @@ export default function HomePage() {
         </div>
 
         {/* Scroll indicator */}
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-muted animate-pulseSlow">
+        <div className="hidden lg:flex absolute bottom-8 left-1/2 -translate-x-1/2 flex-col items-center gap-2 text-muted animate-pulseSlow">
           <span className="text-xs font-semibold uppercase tracking-widest">Scroll</span>
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
@@ -180,29 +238,29 @@ export default function HomePage() {
 
             {/* Trust points */}
             <div className="lg:col-span-3 space-y-4">
-              {trustPoints.map((point, i) => (
-                <div
-                  key={point.title}
-                  className="group p-6 bg-white/80 backdrop-blur-sm border border-black/5 rounded-2xl hover:border-nx-600/20 hover:shadow-md transition-all duration-300 animate-fadeInUp"
-                  style={{ animationDelay: `${i * 0.1}s` }}
-                >
-                  <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-nx-600/10 to-nx-400/5 flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
-                      <span className="text-xl">
-                        {[
-                          "🏭",
-                          "⚡",
-                          "🤝",
-                        ][i]}
-                      </span>
+              {dynamicTrustPoints.map((point, i) => {
+                const IconComponent = trustIcons[i % trustIcons.length] || Ship;
+                return (
+                  <motion.div
+                    initial={{ opacity: 0, x: 30 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true, margin: "-50px" }}
+                    transition={{ duration: 0.5, delay: i * 0.1, ease: "easeOut" }}
+                    key={point.title}
+                    className="group p-6 bg-white/80 backdrop-blur-sm border border-black/5 rounded-2xl hover:border-nx-600/20 hover:shadow-md transition-all duration-300"
+                  >
+                    <div className="flex items-start gap-4">
+                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-nx-600/10 to-nx-400/5 flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
+                        <IconComponent className="w-5 h-5 text-nx-600" />
+                      </div>
+                      <div>
+                        <h3 className="text-lg font-bold text-ink mb-1">{point.title}</h3>
+                        <p className="text-muted leading-relaxed text-sm">{point.description}</p>
+                      </div>
                     </div>
-                    <div>
-                      <h3 className="text-lg font-bold text-ink mb-1">{point.title}</h3>
-                      <p className="text-muted leading-relaxed">{point.description}</p>
-                    </div>
-                  </div>
-                </div>
-              ))}
+                  </motion.div>
+                );
+              })}
             </div>
           </div>
 
@@ -238,29 +296,33 @@ export default function HomePage() {
           </div>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {categories.map((item, i) => (
-              <article
-                key={item.title}
-                className="group p-8 bg-white/80 backdrop-blur-sm border border-black/5 rounded-3xl card-lift animate-fadeInUp"
-                style={{ animationDelay: `${i * 0.06}s` }}
-              >
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-nx-600/10 to-nx-400/5 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
-                  <svg className="w-7 h-7 text-nx-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
-                  </svg>
-                </div>
-                <h3 className="text-xl font-bold text-ink mb-2">{item.title}</h3>
-                <p className="text-muted leading-relaxed">{item.description}</p>
-                <div className="mt-6">
-                  <span className="inline-flex items-center gap-1 text-nx-600 font-bold text-sm group-hover:gap-2 transition-all">
-                    Learn more
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                    </svg>
-                  </span>
-                </div>
-              </article>
-            ))}
+            {dynamicCategories.map((item, i) => {
+              const IconComponent = categoryIcons[i % categoryIcons.length] || Layers;
+              return (
+                <motion.div
+                  initial={{ opacity: 0, y: 30 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-50px" }}
+                  transition={{ duration: 0.5, delay: i * 0.08, ease: "easeOut" }}
+                  key={item.title}
+                >
+                  <article className="group p-8 bg-white/80 backdrop-blur-sm border border-black/5 rounded-3xl card-lift cursor-pointer relative overflow-hidden h-full flex flex-col justify-between">
+                    <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-nx-500/5 to-transparent rounded-bl-full pointer-events-none" />
+                    <div>
+                      <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-nx-600/10 to-nx-400/5 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform duration-300">
+                        <IconComponent className="w-6 h-6 text-nx-600" />
+                      </div>
+                      <h3 className="text-xl font-bold text-ink mb-2">{item.title}</h3>
+                      <p className="text-muted leading-relaxed text-sm mb-4">{item.description}</p>
+                    </div>
+                    <div className="mt-6 flex items-center gap-1.5 text-nx-600 font-bold text-sm group-hover:gap-2.5 transition-all">
+                      <span>Learn more</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </div>
+                  </article>
+                </motion.div>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -279,24 +341,27 @@ export default function HomePage() {
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {applications.map((item, i) => (
-              <div
-                key={item.title}
-                className="group p-6 bg-white/80 backdrop-blur-sm border border-black/5 rounded-3xl card-lift animate-fadeInUp text-center"
-                style={{ animationDelay: `${i * 0.08}s` }}
-              >
-                <div className="text-5xl mb-4 group-hover:scale-110 transition-transform">
-                  {[
-                    "🏠",
-                    "🏨",
-                    "🏭",
-                    "🌍",
-                  ][i]}
-                </div>
-                <h3 className="text-lg font-bold text-ink mb-2">{item.title}</h3>
-                <p className="text-muted text-sm leading-relaxed">{item.description}</p>
-              </div>
-            ))}
+            {dynamicApplications.map((item, i) => {
+              const IconComponent = appIcons[i % appIcons.length] || Home;
+              return (
+                <motion.div
+                  initial={{ opacity: 0, y: 24 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-50px" }}
+                  transition={{ duration: 0.5, delay: i * 0.08, ease: "easeOut" }}
+                  key={item.title}
+                  className="h-full"
+                >
+                  <div className="group p-6 bg-white/80 backdrop-blur-sm border border-black/5 rounded-3xl card-lift text-center h-full flex flex-col items-center justify-start">
+                    <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-nx-600/10 to-nx-400/5 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform duration-300">
+                      <IconComponent className="w-6 h-6 text-nx-600" />
+                    </div>
+                    <h3 className="text-lg font-bold text-ink mb-2">{item.title}</h3>
+                    <p className="text-muted text-sm leading-relaxed">{item.description}</p>
+                  </div>
+                </motion.div>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -376,7 +441,7 @@ export default function HomePage() {
           </div>
 
           <div className="grid md:grid-cols-3 gap-6">
-            {pillars.map((item, i) => (
+            {dynamicPillars.map((item, i) => (
               <article
                 key={item.title}
                 className="p-8 bg-white/80 backdrop-blur-sm border border-black/5 rounded-3xl card-lift animate-fadeInUp text-center"
@@ -407,7 +472,7 @@ export default function HomePage() {
           </div>
 
           <div className="grid md:grid-cols-3 gap-6">
-            {testimonials.map((t, i) => (
+            {dynamicTestimonials.map((t, i) => (
               <article
                 key={t.name}
                 className="p-8 bg-white/80 backdrop-blur-sm border border-black/5 rounded-3xl card-lift animate-fadeInUp flex flex-col"

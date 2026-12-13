@@ -2,21 +2,24 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useToast } from "./ToastContext";
-
-const links = [
-  { href: "/", label: "Home" },
-  { href: "#products", label: "Products" },
-  { href: "/about", label: "About" },
-  { href: "/catalog", label: "Catalog" },
-  { href: "/contact", label: "Contact" },
-];
+import { defaultContent } from "../lib/content";
+import { getContentClient } from "../lib/content-client";
 
 export default function Navbar() {
+  const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const [content, setContent] = useState(defaultContent);
   const { showToast } = useToast();
+
+  useEffect(() => {
+    getContentClient().then((data) => {
+      if (data) setContent(data);
+    });
+  }, []);
 
   useEffect(() => {
     const onScroll = () => {
@@ -42,6 +45,12 @@ export default function Navbar() {
     showToast("Scrolled to top");
   }, [showToast]);
 
+  if (pathname?.startsWith("/admin")) {
+    return null;
+  }
+
+  const navbarLinks = content.navbar.links;
+
   return (
     <>
       <header
@@ -54,14 +63,14 @@ export default function Navbar() {
         <nav className="max-w-7xl mx-auto px-6 h-16 lg:h-20 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3 group">
             <img
-                src="/NEXORA%20Logo%20Final-01.svg"
-                alt="Nexora"
+                src={content.navbar.logoSrc}
+                alt={content.navbar.logoAlt}
                 style={{ height: "13rem", width: "auto" }}
               />
           </Link>
 
           <div className="hidden lg:flex items-center gap-8">
-            {links.map((l) => (
+            {navbarLinks.map((l) => (
               <Link
                 key={l.href}
                 href={l.href}
@@ -71,10 +80,10 @@ export default function Navbar() {
               </Link>
             ))}
             <a
-              href="#contact"
+              href={content.navbar.ctaHref}
               className="btn-primary text-sm !px-6 !py-2.5"
             >
-              Get in Touch
+              {content.navbar.ctaText}
             </a>
           </div>
 
@@ -105,7 +114,7 @@ export default function Navbar() {
               </svg>
             </button>
             <nav className="mt-8 flex flex-col gap-1">
-              {links.map((l) => (
+              {navbarLinks.map((l) => (
                 <Link
                   key={l.href}
                   href={l.href}
@@ -117,11 +126,11 @@ export default function Navbar() {
               ))}
             </nav>
             <a
-              href="#contact"
+              href={content.navbar.ctaHref}
               onClick={() => setMobileOpen(false)}
               className="mt-4 btn-primary text-center"
             >
-              Get in Touch
+              {content.navbar.ctaText}
             </a>
           </div>
         </div>
